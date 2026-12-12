@@ -1,0 +1,9 @@
+[
+  {"id": "winamax-boosts", "book": "Winamax", "url": "https://www.winamax.fr/paris-sportifs/sports/100000"},
+  {"id": "winamax-accueil", "book": "Winamax", "url": "https://www.winamax.fr/paris-sportifs"},
+  {"id": "betclic-boosts", "book": "Betclic", "url": "https://www.betclic.fr/cotes-boostees"},
+  {"id": "betclic-accueil", "book": "Betclic", "url": "https://www.betclic.fr/"},
+  {"id": "pmu-accueil", "book": "PMU", "url": "https://parisportif.pmu.fr/"},
+  {"id": "unibet-boosts", "book": "Unibet", "url": "https://www.unibet.fr/cotes-boostees"},
+  {"id": "unibet-boosts-l1", "book": "Unibet", "url": "https://www.unibet.fr/paris-football/cotes-boostees/cotes-boostees-l1-mcdonalds"}
+]
