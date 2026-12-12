@@ -1,0 +1,50 @@
+name: Cotes boostees
+
+on:
+  schedule:
+    # Heures UTC : 10h20 et 17h20 UTC = 11h20 et 18h20 a Paris en hiver
+    # (12h20 et 19h20 en ete). Mes recaps passent a 11h55 et 18h55.
+    - cron: "20 10 * * *"
+    - cron: "20 17 * * *"
+  workflow_dispatch: {}   # bouton "Run workflow" pour lancer a la main
+
+permissions:
+  contents: write         # pour enregistrer le dossier data/ dans le depot
+
+concurrency:
+  group: cotes-boostees
+  cancel-in-progress: false
+
+jobs:
+  lire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Compiler le bot
+        run: mvn -B -q compile
+
+      - name: Installer Chromium
+        run: mvn -B -q exec:java -Dexec.mainClass=com.microsoft.playwright.CLI -Dexec.args="install --with-deps chromium"
+
+      - name: Lire les cotes boostees (lecture seule)
+        run: mvn -B -q exec:java -Dexec.mainClass=bot.BoostBot
+        continue-on-error: true
+
+      # Les resultats vont sur une branche a part, "donnees", ecrasee a chaque passage :
+      # elle ne contient que le dernier releve, donc le depot ne grossit pas.
+      - name: Enregistrer les resultats
+        run: |
+          git config user.name "boost-bot"
+          git config user.email "boost-bot@users.noreply.github.com"
+          git switch --orphan donnees
+          git add data
+          git commit -m "Cotes boostees $(TZ=Europe/Paris date '+%d/%m %H:%M')"
+          git push -f origin donnees
