@@ -46,7 +46,7 @@ public class BoostBot {
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
             + "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
-    record Source(String id, String book, String url) {}
+    record Source(String id, String book, String url, String xhr) {}
 
     public static void main(String[] args) throws Exception {
         List<Source> sources = lireSources(Paths.get("sources.json"));
@@ -64,6 +64,13 @@ public class BoostBot {
                 status.append("    ").append(ligne).append(i < sources.size() - 1 ? ",\n" : "\n");
             }
             browser.close();
+        }
+
+        // Cotes d'exchange (back/lay) via l'API publique de Smarkets, sans compte.
+        try {
+            Exchanges.lireSmarkets(DATA);
+        } catch (Exception e) {
+            System.out.println("Smarkets : " + e);
         }
 
         status.append("  ]\n}\n");
@@ -133,7 +140,9 @@ public class BoostBot {
                 state = true;
             }
 
-            // Reponses JSON du site : on garde celles qui parlent de boost.
+            // Reponses JSON du site : on garde celles qui contiennent un des mots du champ "xhr"
+            // de sources.json (par defaut "boost").
+            String[] mots = s.xhr().toLowerCase(Locale.ROOT).split("\\|");
             List<Response> copie;
             synchronized (reponses) { copie = new ArrayList<>(reponses); }
             for (Response r : copie) {
@@ -143,7 +152,9 @@ public class BoostBot {
                 try { corps = r.text(); } catch (Exception e) { continue; }
                 if (corps == null || corps.length() > MAX_JSON) continue;
                 String bas = (r.url() + corps).toLowerCase(Locale.ROOT);
-                if (bas.contains("boost")) {
+                boolean garder = false;
+                for (String mot : mots) if (!mot.isBlank() && bas.contains(mot)) garder = true;
+                if (garder) {
                     nbJson++;
                     Files.writeString(DATA.resolve(s.id() + "-xhr-" + nbJson + ".json"),
                             "// " + r.url() + "\n" + corps, StandardCharsets.UTF_8);
@@ -177,13 +188,20 @@ public class BoostBot {
 
     static List<Source> lireSources(Path fichier) throws IOException {
         String json = Files.readString(fichier, StandardCharsets.UTF_8);
-        Pattern p = Pattern.compile("\\{[^{}]*?\"id\"\\s*:\\s*\"([^\"]+)\"[^{}]*?\"book\"\\s*:\\s*\"([^\"]+)\""
-                + "[^{}]*?\"url\"\\s*:\\s*\"([^\"]+)\"[^{}]*?\\}");
-        Matcher m = p.matcher(json);
+        Matcher objets = Pattern.compile("\\{[^{}]*\\}").matcher(json);
         List<Source> liste = new ArrayList<>();
-        while (m.find()) liste.add(new Source(m.group(1), m.group(2), m.group(3)));
+        while (objets.find()) {
+            String o = objets.group();
+            String id = champ(o, "id"), book = champ(o, "book"), url = champ(o, "url"), xhr = champ(o, "xhr");
+            if (id != null && book != null && url != null) liste.add(new Source(id, book, url, xhr == null ? "boost" : xhr));
+        }
         if (liste.isEmpty()) throw new IllegalStateException("sources.json vide ou mal ecrit");
         return liste;
+    }
+
+    static String champ(String objet, String nom) {
+        Matcher m = Pattern.compile("\"" + nom + "\"\\s*:\\s*\"([^\"]*)\"").matcher(objet);
+        return m.find() ? m.group(1) : null;
     }
 
     /** Efface les fichiers du passage precedent pour ne jamais lire de vieilles donnees. */
