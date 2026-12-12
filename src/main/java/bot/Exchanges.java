@@ -79,11 +79,12 @@ public class Exchanges {
         }
         ecrire(data.resolve("smarkets-events.json"), pagesEvents);
 
-        // 2) Marches de ces evenements (50 evenements par appel).
+        // 2) Marches de ces evenements (20 evenements par appel).
+        // Pas de parametre "limit" : Smarkets repond 400 a limit=500 ou 1000, et sans limit il renvoie tout.
         List<JsonNode> pagesMarkets = new ArrayList<>();
         Set<String> marketIds = new LinkedHashSet<>();
-        for (List<String> lot : lots(new ArrayList<>(eventIds), 50)) {
-            JsonNode page = get(API + "/events/" + String.join(",", lot) + "/markets/?limit=1000");
+        for (List<String> lot : lots(new ArrayList<>(eventIds), 20)) {
+            JsonNode page = get(API + "/events/" + String.join(",", lot) + "/markets/");
             if (page == null) continue;
             pagesMarkets.add(page);
             for (JsonNode m : page.path("markets")) marketIds.add(m.path("id").asText());
