@@ -5,5 +5,6 @@
   {"id": "betclic-accueil", "book": "Betclic", "url": "https://www.betclic.fr/"},
   {"id": "pmu-accueil", "book": "PMU", "url": "https://parisportif.pmu.fr/"},
   {"id": "unibet-boosts", "book": "Unibet", "url": "https://www.unibet.fr/cotes-boostees"},
-  {"id": "unibet-boosts-l1", "book": "Unibet", "url": "https://www.unibet.fr/paris-football/cotes-boostees/cotes-boostees-l1-mcdonalds"}
+  {"id": "unibet-boosts-l1", "book": "Unibet", "url": "https://www.unibet.fr/paris-football/cotes-boostees/cotes-boostees-l1-mcdonalds"},
+  {"id": "betfair-foot-test", "book": "Betfair Exchange (test)", "url": "https://www.betfair.com/exchange/plus/football", "xhr": "readonly|bymarket|marketbook|runners"}
 ]
