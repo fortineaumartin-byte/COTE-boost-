@@ -1,0 +1,13 @@
+SOURCE: Betfair Exchange (test) | https://www.betfair.com/exchange/plus/football
+URL FINALE: https://www.betfair.com/exchange/plus/football
+TITRE: Betfair
+
+Restricted
+
+Our Software detects that you may be accessing the Betfair website from a country that Betfair does not accept bets from or the traffic from your network was detected as being unusual. If you believe that this detection has occurred in error, please Contact us for further assistance.
+
+Your IP: 134.138.43.178
+
+Ray ID: a6c7748bcbd8235e
+
+Region: US
