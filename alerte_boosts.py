@@ -23,9 +23,10 @@ from zoneinfo import ZoneInfo
 # ---------------- Reglages ----------------
 INTERVALLE = 30              # secondes entre deux passages
 PAUSE_REFUS = 15 * 60        # si un site refuse la page, on le laisse tranquille 15 min
-SEULEMENT_CIBLE = False      # True = seulement les cotes ci-dessous
-CIBLE_NORMALE = (1.20, 1.50)
-CIBLE_BOOST = 2.00
+# Seulement les gros boosts, du type 1,50 -> 2,00
+HAUSSE_MIN = 0.30            # cote boostee au moins 30 % au-dessus de la cote normale
+BOOST_MIN = 2.00             # cote boostee minimale
+BOOST_MAX = 2.30             # cote boostee maximale
 PAGES = {
     "Winamax": "https://www.winamax.fr/paris-sportifs/sports/100000",
     "Unibet": "https://www.unibet.fr/cotes-boostees",
@@ -136,8 +137,8 @@ def cle(b):
 
 
 def garder(b):
-    if SEULEMENT_CIBLE and not (CIBLE_NORMALE[0] <= b["normale"] <= CIBLE_NORMALE[1]
-                                and b["boostee"] >= CIBLE_BOOST):
+    hausse = round(b["boostee"] / b["normale"] - 1, 4)
+    if hausse < HAUSSE_MIN or not BOOST_MIN <= b["boostee"] <= BOOST_MAX:
         return False
     d = b["date_match"]  # match deja commence : pas d'alerte
     return len(d) < 16 or d > datetime.now(PARIS).strftime("%Y-%m-%d %H:%M")
@@ -185,11 +186,13 @@ def sauver(vus):
 
 def surveiller(une_fois=False, fin=None):
     from playwright.sync_api import sync_playwright
-    vus = json.loads(MEMOIRE.read_text(encoding="utf-8")) if MEMOIRE.exists() else {}
+    premier = not MEMOIRE.exists()
+    vus = {} if premier else json.loads(MEMOIRE.read_text(encoding="utf-8"))
     # Tout premier lancement : on retient les boosts deja en ligne sans inonder le canal.
-    a_amorcer = set() if vus else set(PAGES)
-    if not vus:
+    a_amorcer = set(PAGES) if premier else set()
+    if premier:
         envoyer("✅ Alertes cotes boostées activées.\n" + MENTION)
+        sauver(vus)
     pause = dict.fromkeys(PAGES, 0.0)
     with sync_playwright() as pw:
         nav = pw.chromium.launch()
@@ -211,10 +214,10 @@ def surveiller(une_fois=False, fin=None):
                     pause[appli] = time.monotonic() + PAUSE_REFUS
                     continue
                 jour = datetime.now(PARIS).strftime("%Y-%m-%d")
-                for b in boosts:
+                for b in filter(garder, boosts):
                     k = cle(b)
                     if k not in vus:
-                        if appli not in a_amorcer and garder(b):
+                        if appli not in a_amorcer:
                             if not envoyer(message(b)):
                                 continue
                             log(f"ALERTE {appli} : {b['pari']} {b['normale']} -> {b['boostee']}")
