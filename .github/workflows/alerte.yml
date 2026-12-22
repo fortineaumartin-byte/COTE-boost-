@@ -1,0 +1,60 @@
+name: Alerte boosts Telegram
+
+on:
+  schedule:
+    # Heures UTC. En hiver, Paris = UTC + 1 ; en ete, UTC + 2.
+    - cron: "3-59/10 8-16 * * *"  # journee : un passage toutes les 10 min
+    - cron: "23 17 * * *"        # soir : surveillance continue a partir de 18h23 (hiver)
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: alerte-boosts
+  cancel-in-progress: false
+
+jobs:
+  surveiller:
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    env:
+      TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+      TELEGRAM_CHAT: ${{ secrets.TELEGRAM_CHAT }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Verifier que Telegram est relie
+        if: env.TELEGRAM_TOKEN == '' || env.TELEGRAM_CHAT == ''
+        run: echo "::warning::Ajoute les secrets TELEGRAM_TOKEN et TELEGRAM_CHAT, rien n'est surveille pour l'instant."
+
+      - name: Installer le navigateur
+        if: env.TELEGRAM_TOKEN != '' && env.TELEGRAM_CHAT != ''
+        run: |
+          pip install -q playwright
+          playwright install --with-deps chromium
+
+      - name: Reprendre les boosts deja annonces
+        if: env.TELEGRAM_TOKEN != '' && env.TELEGRAM_CHAT != ''
+        uses: actions/cache/restore@v4
+        with:
+          path: vus.json
+          key: vus-${{ github.run_id }}
+          restore-keys: vus-
+
+      - name: Surveiller et prevenir le canal
+        if: env.TELEGRAM_TOKEN != '' && env.TELEGRAM_CHAT != ''
+        env:
+          MODE: ${{ github.event.schedule == '23 17 * * *' && '--fin 23:30' || '--une-fois' }}
+        run: python alerte_boosts.py $MODE
+
+      - name: Retenir les boosts annonces
+        if: always() && env.TELEGRAM_TOKEN != '' && env.TELEGRAM_CHAT != ''
+        uses: actions/cache/save@v4
+        with:
+          path: vus.json
+          key: vus-${{ github.run_id }}
