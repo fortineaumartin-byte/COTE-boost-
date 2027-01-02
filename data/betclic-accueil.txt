@@ -1,0 +1,10 @@
+SOURCE: Betclic | https://www.betclic.fr/
+URL FINALE: https://www.betclic.fr/
+TITRE: Betclic - Error 403 Forbidden
+
+Betclic
+Error 403 - Forbidden
+
+Please try again in a few minutes
+
+Err (0x2005002)
